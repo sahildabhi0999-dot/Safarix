@@ -1,0 +1,105 @@
+# Environment files and local overrides
+.env
+.env.*
+.envrc
+.envrc.*
+*.env
+*.env.*
+!.env.example
+!**/.env.example
+
+# Local credential stores and private material
+**/.aws/
+**/.ssh/
+**/.kube/
+.npmrc
+.pypirc
+credentials.json
+secrets.json
+client_secret*.json
+service-account*.json
+*-service-account*.json
+firebase-adminsdk*.json
+serviceAccountKey.json
+token.json
+token.txt
+*.token
+*_token.txt
+local.settings.json
+*.local.json
+id_rsa*
+id_ed25519*
+*.pem
+*.key
+*.p12
+*.pfx
+*.p8
+*.p7m
+*.p7s
+*.jks
+*.keystore
+*.mobileprovision
+*.tfstate
+*.tfstate.*
+
+# Dependencies
+**/node_modules/
+
+# Known application build output (keep source directories named build/dist eligible)
+gsrtc-backend/build/
+gsrtc-backend/dist/
+gsrtc-tracker/dist/
+safarix admin site/build/
+
+# Tool caches and generated test output
+**/coverage/
+**/.vite/
+**/.cache/
+**/.parcel-cache/
+**/.turbo/
+**/.next/
+**/.eslintcache
+**/.gstack/
+**/test-results/
+**/playwright-report/
+
+# Logs and temporary files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+**/tmp/
+**/temp/
+
+# Local database files, dumps, backups and user-data exports
+*.sqlite
+*.sqlite3
+*.db
+*.bson
+*.dump
+*.archive
+*.mongodump
+*.dump.sql
+*.backup.sql
+*.sql.gz
+*.bak
+*.backup
+**/data/db/
+**/mongodb-data/
+**/mongo-data/
+**/db-data/
+**/private-exports/
+**/local-exports/
+
+# Operating system and editor-generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
+**/.idea/
+**/.vscode/
+.andromity/

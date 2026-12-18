@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="960" y1="0" x2="960" y2="1080" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8FAFF"/>
+      <stop offset=".58" stop-color="#F3F7FF"/>
+      <stop offset="1" stop-color="#E8F0FF"/>
+    </linearGradient>
+    <linearGradient id="road" x1="545" y1="1018" x2="1595" y2="848" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#DCE7FA"/>
+      <stop offset="1" stop-color="#E8EEF9"/>
+    </linearGradient>
+    <linearGradient id="busBody" x1="660" y1="795" x2="927" y2="917" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#697FF4"/>
+      <stop offset="1" stop-color="#4A54C9"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <circle cx="1565" cy="175" r="95" fill="#FFFDF2" opacity=".58"/>
+  <path d="M0 594c176-86 345-109 508-67 166 43 283 38 433-15 182-64 341-43 475 2 186 63 318 42 504-25v591H0V594Z" fill="#EDF3FF"/>
+  <path d="M0 689c152-81 312-76 461-20 143 54 252 58 407 4 178-63 346-66 514-7 194 68 351 65 538-17v431H0V689Z" fill="#E4EDFF" opacity=".78"/>
+
+  <!-- A quiet, distant city line keeps the transport setting present without competing with page content. -->
+  <g fill="#D7E3F7" opacity=".68">
+    <path d="M0 680h68V558h68v122h26V520h59v160h28V582h82v98h32V545h73v135h39V600h62v80h36V514h82v166h30V570h68v110h35V534h91v146h33V590h77v90h38V550h83v130h41V508h66v172h31V575h72v105h37V534h91v146h34V603h67v77h37V547h87v133h35V577h73v103h39V527h82v153h35V587h68v93h58v-91h56v91h43v-127h76v127h43v-78h70v78h48v-133h81v133h57v-90h76v90h43v-119h79v119h33v400H0V680Z"/>
+  </g>
+  <g fill="#E7EEF9" opacity=".96">
+    <path d="M112 679h54V596h54v83h-54v32h-54v-32Zm245 0h70V570h70v109h-70v32h-70v-32Zm268 0h61V552h61v127h-61v32h-61v-32Zm270 0h72V588h72v91h-72v32h-72v-32Zm286 0h62V562h62v117h-62v32h-62v-32Zm286 0h76V574h76v105h-76v32h-76v-32Zm255 0h66V548h66v131h-66v32h-66v-32Z"/>
+  </g>
+  <g fill="#D1DEF3" opacity=".7">
+    <path d="M286 520h10v-28h25v28h10v28h-45v-28Zm472-37h13v-34h27v34h14v43h-54v-43Zm584 14h12v-31h28v31h14v36h-54v-36Zm362-49h14v-28h24v28h13v46h-51v-46Z"/>
+  </g>
+
+  <!-- Trees and low greenery along the road edge. -->
+  <g fill="#C7DCCF" opacity=".82">
+    <path d="M145 815c0-23 18-42 40-42s40 19 40 42h-80Zm-8 8h96v8h-96v-8Zm390-43c0-25 20-45 45-45s45 20 45 45h-90Zm-8 8h106v9H519v-9Zm1003 24c0-22 18-40 40-40s40 18 40 40h-80Zm-7 8h94v8h-94v-8Zm190-41c0-24 19-43 43-43s43 19 43 43h-86Zm-8 8h102v8h-102v-8Z"/>
+  </g>
+  <g fill="#AFC8B8" opacity=".76">
+    <rect x="181" y="812" width="8" height="40" rx="4"/><rect x="566" y="779" width="8" height="44" rx="4"/>
+    <rect x="1550" y="801" width="8" height="43" rx="4"/><rect x="1727" y="793" width="8" height="46" rx="4"/>
+  </g>
+
+  <!-- Soft roadway curves behind the bus illustration. -->
+  <path d="M0 1001c306-45 456-111 678-132 241-22 405 50 617 42 232-9 365-102 625-126" stroke="#D5E0F3" stroke-width="132" opacity=".8"/>
+  <path d="M0 1001c306-45 456-111 678-132 241-22 405 50 617 42 232-9 365-102 625-126" stroke="url(#road)" stroke-width="114"/>
+  <path d="M0 1001c306-45 456-111 678-132 241-22 405 50 617 42 232-9 365-102 625-126" stroke="#FFFFFF" stroke-width="4" stroke-dasharray="28 36" opacity=".84"/>
+  <path d="M0 1067c332-41 486-107 702-127 243-23 411 48 622 40 232-9 370-100 596-123" stroke="#D7E4FA" stroke-width="3" opacity=".82"/>
+
+  <!-- A prominent, stationary Safarix-style coach integrated into the road scene. -->
+  <g transform="translate(610 755) scale(1.45 1)" opacity=".88">
+    <ellipse cx="136" cy="152" rx="147" ry="16" fill="#94A9D4" opacity=".24"/>
+    <path d="M13 38c0-14 10-25 24-28L203 0c19-2 34 12 34 31v94c0 12-9 21-21 21H29c-9 0-16-7-16-16V38Z" fill="url(#busBody)"/>
+    <path d="M31 25c1-5 5-9 11-10L195 5c10-1 18 6 18 16v39H31V25Z" fill="#E7F0FF"/>
+    <path d="M42 21 82 17v37H34V28c0-4 3-6 8-7Zm51-5 36-4v42H93V16Zm48-5 48-5c9-1 16 5 16 14v34h-64V11Z" fill="#BBD0F0"/>
+    <path d="M13 83h224v22H13z" fill="#414BB9" opacity=".48"/>
+    <rect x="23" y="107" width="14" height="8" rx="3" fill="#F6C977"/>
+    <rect x="220" y="107" width="12" height="8" rx="3" fill="#F6C977"/>
+    <circle cx="66" cy="132" r="20" fill="#34425F"/><circle cx="66" cy="132" r="9" fill="#C8D4E7"/>
+    <circle cx="190" cy="132" r="20" fill="#34425F"/><circle cx="190" cy="132" r="9" fill="#C8D4E7"/>
+    <path d="M119 75h87v3h-87z" fill="#DBE6FB" opacity=".74"/>
+  </g>
+
+  <g fill="#FFFFFF" opacity=".48">
+    <path d="M250 214c0-20 16-36 36-36 15 0 27 9 33 21 5-3 11-5 17-5 18 0 32 14 32 32H250v-12Z"/>
+    <path d="M1260 316c0-17 14-31 31-31 13 0 24 8 28 19 5-3 10-4 15-4 15 0 28 12 28 27h-102v-11Z"/>
+  </g>
+</svg>

@@ -1,0 +1,31 @@
+{
+  "name": "gsrtc-smart-bus-tracker",
+  "private": true,
+  "version": "2.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test:pricing": "node src/utils/fareUtils.test.js",
+    "test:tracking": "node src/utils/trackingApi.test.js",
+    "preview": "vite preview",
+    "test:cancellation": "node src/utils/cancellationUtils.test.js",
+    "test": "npm run test:pricing && npm run test:tracking && npm run test:cancellation && node src/utils/apiClient.test.js && node src/utils/localConductorDemoGate.test.js && npm run test:local-network && npm run test:search-meta",
+    "test:local-network": "node src/utils/localNetworkUtils.test.js",
+    "test:search-meta": "node src/utils/searchMetaApi.test.js"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4",
+    "react": "^18.3.1",
+    "react-countup": "^6.5.3",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.26.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.2",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.13",
+    "vite": "^5.4.8"
+  }
+}
