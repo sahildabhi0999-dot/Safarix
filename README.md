@@ -48,7 +48,45 @@ Payment processing and email delivery require external credentials and configura
 
 ## Screenshots
 
-Screenshots are not included yet. Browser screenshot capture was unavailable in this environment, so no placeholder or generated images are presented as application screenshots. Add genuine captures under `screenshots/` and link them here once the interfaces are opened in a browser.
+The gallery below uses the supplied application screenshots at their original **1600 × 900** resolution. Personal details, booking references, QR content, and the wallet balance are covered with opaque masks. The supplied originals remain unchanged; these gallery copies retain their original dimensions and PNG format. A conductor location-sharing capture was left out because it exposed precise GPS coordinates.
+
+### Passenger and local travel
+
+![Safarix local bus tracking](screenshots/local-bus-tracking.png)
+
+![Safarix intercity search results](screenshots/search-results.png)
+
+![Safarix seat selection](screenshots/seat-selection.png)
+
+![Safarix passenger details with personal values redacted](screenshots/passenger-details-redacted.png)
+
+![Safarix payment method](screenshots/payment-method.png)
+
+![Safarix booking confirmation with ticket data redacted](screenshots/booking-confirmation-redacted.png)
+
+### Administration and fleet operations
+
+![Safarix admin dashboard](screenshots/admin-dashboard.png)
+
+![Safarix user management with personal records redacted](screenshots/user-management-redacted.png)
+
+![Safarix bus management](screenshots/bus-management.png)
+
+![Safarix route management](screenshots/route-management.png)
+
+![Safarix schedule management](screenshots/schedule-management.png)
+
+![Safarix staff management with staff details redacted](screenshots/staff-management-redacted.png)
+
+![Safarix booking management with booking details redacted](screenshots/booking-management-redacted.png)
+
+![Safarix payment management with transaction details redacted](screenshots/payment-management-redacted.png)
+
+### Conductor operations
+
+![Safarix conductor dashboard with identity redacted](screenshots/conductor-dashboard-redacted.png)
+
+![Safarix booked seats manifest with passenger details redacted](screenshots/conductor-booked-seats-redacted.png)
 
 ## Repository structure
 
@@ -57,7 +95,7 @@ Screenshots are not included yet. Browser screenshot capture was unavailable in 
 ├── gsrtc-backend/       Express API, Mongoose models, routes, services, scripts, and docs
 ├── gsrtc-tracker/       Passenger and conductor React/Vite app
 ├── safarix admin site/  React/CoreUI administration portal
-├── screenshots/         Genuine application captures (to be added)
+├── screenshots/         Redacted genuine application captures for the gallery
 ├── VERIFY.md            Local payment sandbox verification guidance
 └── README.md
 ```
@@ -72,13 +110,13 @@ Install dependencies separately in each application directory:
 
 ```powershell
 cd gsrtc-backend
-npm install
+npm ci
 
 cd "..\gsrtc-tracker"
-npm install
+npm ci
 
 cd "..\safarix admin site"
-npm install
+npm ci
 ```
 
 ## Configuration
@@ -106,7 +144,7 @@ Never commit `.env` files, credentials, or real payment keys. Keep test and prod
 
 ### Frontend API URL
 
-The passenger app defaults to `http://127.0.0.1:5000/api/v1`. Set `VITE_API_BASE_URL` in its local environment when the API is hosted elsewhere. Configure the admin portal API base URL using its frontend configuration/environment setup.
+Both frontends default to `http://127.0.0.1:5000/api/v1`. Set `VITE_API_BASE_URL` in the relevant frontend environment when the API is hosted elsewhere. Vite reads frontend variables from each app directory.
 
 ## Run locally
 
@@ -149,14 +187,14 @@ Database-backed integration suites were not run as part of these checks.
 
 ## Future improvements
 
-- Add genuine screenshots for passenger, conductor, and admin flows.
+- Add automated visual regression checks for passenger, conductor, and admin flows.
 - Split the admin JavaScript bundle to reduce initial download size.
 - Add a root-level development guide for starting the three applications together.
 - Run database-backed integration tests against a disposable local database in CI.
 
 ## Author
 
-**Sahil Dabhi** · [GitHub profile](https://github.com/)
+**Sahil Dabhi** · [GitHub profile](https://github.com/sahildabhi0999-dot)
 
 ## License
 
