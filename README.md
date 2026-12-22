@@ -143,7 +143,7 @@ Never commit `.env` files, credentials, or real payment keys. Keep test and prod
 
 ### Frontend API URL
 
-Both frontends default to `http://127.0.0.1:5000/api/v1`. Set `VITE_API_BASE_URL` in each frontend's build environment when the API is hosted elsewhere. Vite reads these values at build time.
+Both frontends default to `http://127.0.0.1:5000/api/v1`. Set `VITE_API_BASE_URL` in the relevant frontend app directory's build environment when the API is hosted elsewhere. Vite reads these values at build time.
 
 ## Run locally
 
