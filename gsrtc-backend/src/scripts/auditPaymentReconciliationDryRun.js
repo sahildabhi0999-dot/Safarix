@@ -19,13 +19,13 @@ export async function runPaymentReconciliationDryRun(env = process.env) {
   try {
     await mongoose.connect(target.uri, {
       dbName: target.expectedDatabase,
-      directConnection: true,
       autoIndex: false,
+      autoCreate: false,
       serverSelectionTimeoutMS: 5000,
       connectTimeoutMS: 5000,
     });
   } catch {
-    throw new Error('Local MongoDB connection failed; no reconciliation audit was completed.');
+    throw new Error('MongoDB Atlas connection failed; no reconciliation audit was completed.');
   }
 
   try {
@@ -46,7 +46,7 @@ export async function runPaymentReconciliationDryRun(env = process.env) {
       ...result,
     };
   } catch {
-    throw new Error('Local read-only reconciliation query failed; no audit report was produced.');
+    throw new Error('Atlas read-only reconciliation query failed; no audit report was produced.');
   } finally {
     await mongoose.disconnect().catch(() => {});
   }
@@ -60,9 +60,9 @@ async function main() {
   } catch (error) {
     const message = error?.name === 'PaymentAuditSafetyError'
       ? error.message
-      : error?.message === 'Local MongoDB connection failed; no reconciliation audit was completed.'
+      : error?.message === 'MongoDB Atlas connection failed; no reconciliation audit was completed.'
         ? error.message
-        : error?.message === 'Local read-only reconciliation query failed; no audit report was produced.'
+        : error?.message === 'Atlas read-only reconciliation query failed; no audit report was produced.'
           ? error.message
           : 'Payment reconciliation audit refused; no changes were made.';
     console.error(message);

@@ -117,40 +117,28 @@ check('detects duplicate webhook event documents despite the intended unique ind
   assert.ok(hasCategory(auditPaymentRecords(data), 'DUPLICATE_WEBHOOK_EVENT_RECORDS'));
 });
 
-check('accepts only explicit local mode and the default local gsrtc_tracker target', () => {
-  const target = resolvePaymentAuditTarget({ USE_LOCAL_DB: 'true' });
+check('resolves the configured Atlas URI and fixed gsrtc_tracker database', () => {
+  const target = resolvePaymentAuditTarget({ ATLAS_MONGODB_URI: 'mongodb+srv://user:pass@cluster.example.invalid/gsrtc_tracker' });
   assert.equal(target.expectedDatabase, 'gsrtc_tracker');
-  assert.equal(target.expectedPort, 27017);
-  assert.throws(() => resolvePaymentAuditTarget({}), PaymentAuditSafetyError);
+  assert.match(target.uri, /^mongodb\+srv:/);
+  assert.throws(() => resolvePaymentAuditTarget({ ATLAS_MONGODB_URI: '' }), PaymentAuditSafetyError);
 });
 
-check('refuses remote, SRV, multi-host, wrong database/port, URI options, and conflicting mode flags', () => {
-  const invalidUris = [
-    'mongodb://example.invalid:27017/gsrtc_tracker',
-    'mongodb+srv://cluster.example.invalid/gsrtc_tracker',
-    'mongodb://127.0.0.1:27017,localhost:27017/gsrtc_tracker',
-    'mongodb://127.0.0.1:27017/other_db',
-    'mongodb://127.0.0.1:27018/gsrtc_tracker',
-    'mongodb://127.0.0.1:27017/gsrtc_tracker?replicaSet=remote',
-  ];
-  for (const LOCAL_MONGODB_URI of invalidUris) {
-    assert.throws(() => resolvePaymentAuditTarget({ USE_LOCAL_DB: 'true', LOCAL_MONGODB_URI }), PaymentAuditSafetyError);
-  }
-  assert.throws(() => resolvePaymentAuditTarget({ USE_LOCAL_DB: 'true', MONGODB_TARGET: 'atlas' }), PaymentAuditSafetyError);
-  const resolved = resolvePaymentAuditTarget({ USE_LOCAL_DB: 'true', MONGODB_URI: 'mongodb://remote.invalid/gsrtc_tracker' });
-  assert.equal(resolved.uri, 'mongodb://127.0.0.1:27017/gsrtc_tracker');
+check('refuses local Atlas targets and obsolete local-selection flags', () => {
+  assert.throws(() => resolvePaymentAuditTarget({ ATLAS_MONGODB_URI: 'mongodb://localhost/gsrtc_tracker' }), PaymentAuditSafetyError);
+  assert.throws(() => resolvePaymentAuditTarget({ ATLAS_MONGODB_URI: 'mongodb+srv://cluster.example.invalid/gsrtc_tracker', USE_LOCAL_DB: 'true' }), PaymentAuditSafetyError);
 });
 
-check('verifies actual database name and one loopback server after connection', () => {
-  const local = {
+check('verifies actual database name and remote Atlas topology after connection', () => {
+  const atlas = {
     name: 'gsrtc_tracker',
-    host: '127.0.0.1',
-    client: { topology: { description: { servers: new Map([['127.0.0.1:27017', {}]]) } } },
+    host: 'cluster-shard-00-00.example.invalid',
+    client: { topology: { description: { servers: new Map([['cluster-shard-00-00.example.invalid:27017', {}], ['cluster-shard-00-01.example.invalid:27017', {}]]) } } },
   };
-  assert.deepEqual(assertSafePaymentAuditConnection(local), { host: '127.0.0.1', database: 'gsrtc_tracker' });
-  assert.throws(() => assertSafePaymentAuditConnection({ ...local, name: 'other_db' }), PaymentAuditSafetyError);
-  assert.throws(() => assertSafePaymentAuditConnection({ ...local, host: 'remote.invalid' }), PaymentAuditSafetyError);
-  assert.throws(() => assertSafePaymentAuditConnection({ ...local, client: { topology: { description: { servers: new Map([['127.0.0.1:27017', {}], ['remote.invalid:27017', {}]]) } } } }), PaymentAuditSafetyError);
+  assert.deepEqual(assertSafePaymentAuditConnection(atlas), { host: 'cluster-shard-00-00.example.invalid', database: 'gsrtc_tracker' });
+  assert.throws(() => assertSafePaymentAuditConnection({ ...atlas, name: 'other_db' }), PaymentAuditSafetyError);
+  assert.throws(() => assertSafePaymentAuditConnection({ ...atlas, host: 'localhost' }), PaymentAuditSafetyError);
+  assert.throws(() => assertSafePaymentAuditConnection({ ...atlas, client: { topology: { description: { servers: new Map([['cluster.example.invalid:27017', {}], ['127.0.0.1:27017', {}]]) } } } }), PaymentAuditSafetyError);
 });
 
 console.log(`\n${pass.length}/${pass.length} payment reconciliation audit checks passed (synthetic fixtures and mocked connection metadata only; no database or provider access).`);

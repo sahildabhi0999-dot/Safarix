@@ -1,33 +1,30 @@
 import mongoose from 'mongoose';
-import { assertLocalDevelopmentMainDatabase, resolveMongoConfig } from './dbConfig.js';
+import { resolveMongoConfig } from './dbConfig.js';
 
 export const connectDB = async ({
   env = process.env,
   mongooseClient = mongoose,
   logger = console,
   resolvedConfig = null,
-  requireLocalDevelopmentMainDatabase = false,
 } = {}) => {
   const config = resolvedConfig || resolveMongoConfig(env);
-  if (requireLocalDevelopmentMainDatabase) assertLocalDevelopmentMainDatabase(config, env);
   const environment = env.NODE_ENV || 'development';
 
-  logger.log(`[Database Setup] Environment: ${environment} | Mode: ${config.mode} | Database: ${config.databaseName}`);
+  logger.log(`[Database Setup] Environment: ${environment} | Database: ${config.databaseName} | Provider: MongoDB Atlas`);
 
   try {
     const conn = await mongooseClient.connect(config.uri, {
       dbName: config.databaseName,
-      ...(config.mode.startsWith('LOCAL') ? { directConnection: true } : {}),
-      autoIndex: !config.mode.startsWith('LOCAL'),
-      autoCreate: !config.mode.startsWith('LOCAL'),
+      // Atlas indexes and collections are managed explicitly; normal startup
+      // must not create or reconcile database metadata as a side effect.
+      autoIndex: false,
+      autoCreate: false,
       serverSelectionTimeoutMS: 5000,
     });
-    logger.log(`[Database Connected] Mode: ${config.mode} | Database: ${conn.connection.name} | Status: Connected`);
+    logger.log(`[Database Connected] Provider: MongoDB Atlas | Database: ${conn.connection.name} | Status: Connected`);
     return conn;
   } catch (cause) {
-    const message = config.mode.startsWith('LOCAL')
-      ? `Failed to connect to local MongoDB at 127.0.0.1:27017 database ${config.databaseName}. Ensure the local MongoDB service is running; no remote fallback was attempted.`
-      : 'Failed to connect to the explicitly configured remote MongoDB database gsrtc_tracker.';
+    const message = 'Failed to connect to MongoDB Atlas database gsrtc_tracker. Check Atlas availability, network access, and the private ATLAS_MONGODB_URI setting.';
     logger.error(`[Database Error] ${message}`);
     const error = new Error(message, { cause });
     error.name = 'MongoConnectionError';

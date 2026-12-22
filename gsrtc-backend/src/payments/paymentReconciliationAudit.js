@@ -1,8 +1,6 @@
-import { validateLocalMongoUri } from '../utils/adminBootstrap.js';
+import { resolveMongoConfig } from '../config/dbConfig.js';
 
 const EXPECTED_DATABASE = 'gsrtc_tracker';
-const EXPECTED_PORT = 27017;
-const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 const CAPTURED_ATTEMPT_STATUSES = new Set(['CAPTURED', 'CONFIRMED']);
 const CAPTURED_ATTEMPT_OUTCOMES = new Set(['CAPTURED']);
 
@@ -13,34 +11,17 @@ export class PaymentAuditSafetyError extends Error {
   }
 }
 
-/** Resolve a single local target. This intentionally refuses a simultaneous Atlas URI. */
+/** Resolve the sole supported read-only audit target: MongoDB Atlas. */
 export function resolvePaymentAuditTarget(env = process.env) {
-  const localModeByFlag = env.USE_LOCAL_DB === 'true';
-  const localModeByTarget = env.MONGODB_TARGET === 'local';
-  if (!(localModeByFlag || localModeByTarget)) {
-    throw new PaymentAuditSafetyError('Explicit local MongoDB mode is required.');
-  }
-  if ((localModeByFlag && env.MONGODB_TARGET && !localModeByTarget)
-    || (localModeByTarget && env.USE_LOCAL_DB && !localModeByFlag)) {
-    throw new PaymentAuditSafetyError('Conflicting MongoDB mode flags; local database target is ambiguous.');
-  }
-
-  // Match connectDB: in explicit local mode only LOCAL_MONGODB_URI (or the
-  // fixed loopback default) is used. MONGODB_URI is never read or connected.
-  const uri = env.LOCAL_MONGODB_URI || 'mongodb://127.0.0.1:27017/gsrtc_tracker';
-  let parsedTarget;
   try {
-    parsedTarget = validateLocalMongoUri(uri);
-    const parsedUri = new URL(uri);
-    if (parsedUri.search || parsedTarget.port !== EXPECTED_PORT) throw new Error('unsafe local options');
+    const config = resolveMongoConfig(env);
+    return { uri: config.uri, expectedDatabase: EXPECTED_DATABASE };
   } catch {
-    throw new PaymentAuditSafetyError('MongoDB target must be one loopback host on port 27017 and database gsrtc_tracker, without URI options.');
+    throw new PaymentAuditSafetyError('Configure a valid remote Atlas target before running the read-only reconciliation audit.');
   }
-  if (parsedTarget.databaseName !== EXPECTED_DATABASE || !LOOPBACK_HOSTS.has(parsedTarget.hostname) || parsedTarget.port !== EXPECTED_PORT) {
-    throw new PaymentAuditSafetyError('MongoDB target must be one loopback host on port 27017 and database gsrtc_tracker.');
-  }
-  return { uri, expectedDatabase: EXPECTED_DATABASE, expectedPort: EXPECTED_PORT };
 }
+
+const isLoopbackHost = (host) => host === 'localhost' || host.endsWith('.localhost') || host === '::1' || /^127(?:\.\d{1,3}){3}$/.test(host);
 
 function hostFromAddress(address) {
   const value = String(address || '').toLowerCase();
@@ -52,18 +33,16 @@ function hostFromAddress(address) {
   return separator > -1 ? value.slice(0, separator) : value;
 }
 
-/** Verify both the selected database and the actual connected server topology. */
+/** Verify both the selected database and the actual remote Atlas topology. */
 export function assertSafePaymentAuditConnection(connection) {
   if (connection?.name !== EXPECTED_DATABASE) {
     throw new PaymentAuditSafetyError('Connected MongoDB database is not gsrtc_tracker.');
   }
   const configuredHost = String(connection?.host || '').replace(/^\[|\]$/g, '').toLowerCase();
-  if (!LOOPBACK_HOSTS.has(configuredHost)) {
-    throw new PaymentAuditSafetyError('Connected MongoDB host is not loopback.');
-  }
+  if (!configuredHost || isLoopbackHost(configuredHost)) throw new PaymentAuditSafetyError('Connected MongoDB host is not a remote Atlas host.');
   const addresses = [...(connection?.client?.topology?.description?.servers?.keys?.() || [])];
-  if (addresses.length !== 1 || !LOOPBACK_HOSTS.has(hostFromAddress(addresses[0]))) {
-    throw new PaymentAuditSafetyError('Actual MongoDB topology is not a single loopback server.');
+  if (!addresses.length || addresses.some((address) => isLoopbackHost(hostFromAddress(address)))) {
+    throw new PaymentAuditSafetyError('Actual MongoDB topology is not a remote Atlas topology.');
   }
   return { host: configuredHost, database: EXPECTED_DATABASE };
 }

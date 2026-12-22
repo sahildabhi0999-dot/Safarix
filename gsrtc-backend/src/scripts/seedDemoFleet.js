@@ -1,12 +1,14 @@
 import mongoose from 'mongoose';
+import dotenv from 'dotenv';
+import { fileURLToPath } from 'node:url';
 import { Bus, BusType, Booking, Conductor, Driver, Route, RouteStop, Schedule, Seat, User } from '../models/index.js';
 import { seedDemoFleet } from './demoFleetSeedService.js';
 import { openDemoFleetSeedJournal } from './demoFleetSeedJournal.js';
 import { resolveDemoFleetSeedTarget } from './demoFleetSeedTarget.js';
 import { readHiddenLine, validateAdminPassword } from '../utils/adminBootstrap.js';
 
-// This script never loads dotenv. Its caller must explicitly provide a verified scratch target
-// or the separate development-only main-database seed opt-in after review.
+dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)), quiet: true });
+// This operator command writes demo data only after an explicit development-only opt-in.
 const config = resolveDemoFleetSeedTarget(process.env);
 
 let connected = false;
@@ -14,16 +16,13 @@ let journalHandle = null;
 try {
   await mongoose.connect(config.uri, {
     dbName: config.databaseName,
-    directConnection: true,
     autoIndex: false,
+    autoCreate: false,
     serverSelectionTimeoutMS: 5000,
   });
   connected = true;
-  if (mongoose.connection.host !== '127.0.0.1'
-    || Number(mongoose.connection.port) !== 27017
-    || mongoose.connection.name !== config.databaseName
-    || mongoose.connection.client?.options?.directConnection !== true) {
-    throw new Error('Connected MongoDB identity does not match the approved loopback scratch target.');
+  if (mongoose.connection.name !== config.databaseName || mongoose.connection.host === 'localhost' || String(mongoose.connection.host || '').startsWith('127.')) {
+    throw new Error('Connected MongoDB identity does not match the configured remote Atlas target.');
   }
   journalHandle = await openDemoFleetSeedJournal({ databaseName: config.databaseName });
   const enteredPasswords = new Set();

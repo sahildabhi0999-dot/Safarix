@@ -12,7 +12,7 @@ import {
   AdminBootstrapError,
   assertExpectedDatabaseName,
   assertIdentityAvailable,
-  assertLoopbackConnection,
+  assertAtlasConnection,
   assertNoExistingAdmin,
   normalizeAdminEmail,
   normalizeAdminMobile,
@@ -20,7 +20,6 @@ import {
   validateAdminEmail,
   validateAdminMobile,
   validateAdminPassword,
-  validateLocalMongoUri,
 } from '../utils/adminBootstrap.js';
 
 const checks = [];
@@ -142,19 +141,9 @@ await check('Conductor login role-link guard rejects non-CONDUCTOR users', () =>
   assert.equal(hasConductorUserRole({ role: 'CONDUCTOR' }), true);
 });
 
-await check('bootstrap URI guard accepts only one loopback host and the exact database', () => {
-  assert.deepEqual(validateLocalMongoUri('mongodb://127.0.0.1:27017/gsrtc_tracker'), { databaseName: 'gsrtc_tracker', hostname: '127.0.0.1', port: 27017 });
-  assert.equal(validateLocalMongoUri('mongodb://localhost/gsrtc_tracker').hostname, 'localhost');
-  assert.equal(validateLocalMongoUri('mongodb://[::1]:27017/gsrtc_tracker').hostname, '::1');
-  assert.throws(() => validateLocalMongoUri('mongodb://db.example.invalid/gsrtc_tracker'), AdminBootstrapError);
-  assert.throws(() => validateLocalMongoUri('mongodb+srv://cluster.example.invalid/gsrtc_tracker'), AdminBootstrapError);
-  assert.throws(() => validateLocalMongoUri('mongodb://127.0.0.1:27017,localhost:27018/gsrtc_tracker'), AdminBootstrapError);
-  assert.throws(() => validateLocalMongoUri('mongodb://127.0.0.1:27017/other_db'), /exactly gsrtc_tracker/);
-});
-
-await check('bootstrap rechecks connected database and loopback host', () => {
-  assert.doesNotThrow(() => assertLoopbackConnection({ host: '127.0.0.1', name: 'gsrtc_tracker' }));
-  assert.throws(() => assertLoopbackConnection({ host: '192.0.2.10', name: 'gsrtc_tracker' }), /not loopback/);
+await check('bootstrap rechecks connected database and requires a remote Atlas host', () => {
+  assert.doesNotThrow(() => assertAtlasConnection({ host: 'cluster-shard.example.invalid', name: 'gsrtc_tracker' }));
+  assert.throws(() => assertAtlasConnection({ host: '127.0.0.1', name: 'gsrtc_tracker' }), /not a remote Atlas host/);
   assert.throws(() => assertExpectedDatabaseName('other_db'), /exactly gsrtc_tracker/);
 });
 

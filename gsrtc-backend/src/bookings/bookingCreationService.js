@@ -16,7 +16,9 @@ const normalizedPassenger = (passenger, seatNumber) => ({
 
 export function isLocalDemoBookingEnabled(env = process.env, connection = mongoose.connection) {
   const environment = typeof env.NODE_ENV === 'string' ? env.NODE_ENV.trim().toLowerCase() : '';
-  if (!['development', 'test'].includes(environment) || env.LOCAL_DEMO_BOOKINGS_ENABLED !== 'true') return false;
+  if (!['development', 'test'].includes(environment)
+    || env.LOCAL_DEMO_BOOKINGS_ENABLED !== 'true'
+    || env.ALLOW_SHARED_ATLAS_DEMO_WRITES !== 'true') return false;
   let config;
   try {
     config = resolveMongoConfig(env);
@@ -24,13 +26,16 @@ export function isLocalDemoBookingEnabled(env = process.env, connection = mongoo
     if (error instanceof MongoConfigurationError) return false;
     throw error;
   }
-  return config.mode === 'LOCAL_SCRATCH'
+  const host = String(connection?.host || '').toLowerCase();
+  return config.mode === 'ATLAS'
     && connection?.readyState === 1
-    && connection.host === '127.0.0.1'
-    && Number(connection.port) === 27017
-    && connection.client?.options?.directConnection === true
+    && host.length > 0
+    && host !== 'localhost'
+    && !host.endsWith('.localhost')
+    && host !== '::1'
+    && !/^127(?:\.\d{1,3}){3}$/.test(host)
     && connection.name === config.databaseName
-    && connection.name !== 'gsrtc_tracker';
+    && ['development', 'test'].includes(environment);
 }
 
 export function localDemoPnr(userId, requestId) {

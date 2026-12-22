@@ -66,37 +66,34 @@ function fixture({ occupied = [], demoPaymentAllowed = false } = {}) {
 
 assert.equal(isLocalDemoBookingEnabled({}), false);
 assert.equal(isLocalDemoBookingEnabled({ LOCAL_DEMO_BOOKINGS_ENABLED: 'false' }), false);
-console.log('PASS local-demo mode is explicitly disabled unless the exact enable flag is true');
+console.log('PASS local-demo mode is disabled unless the feature and shared-Atlas write acknowledgements are explicit');
 
-const scratchDatabase = `gsrtc_scratch_${'e'.repeat(32)}`;
 const validLocalDemoEnv = {
-  NODE_ENV: 'development', LOCAL_DEMO_BOOKINGS_ENABLED: 'true', USE_LOCAL_DB: 'true', MONGODB_TARGET: 'local',
-  ALLOW_LOCAL_SCRATCH_DB: 'true', LOCAL_SCRATCH_DATABASE: scratchDatabase,
+  NODE_ENV: 'development', LOCAL_DEMO_BOOKINGS_ENABLED: 'true',
+  ALLOW_SHARED_ATLAS_DEMO_WRITES: 'true',
+  ATLAS_MONGODB_URI: 'mongodb+srv://user:pass@cluster.example.invalid/gsrtc_tracker',
 };
 const verifiedDevelopmentConnection = {
-  readyState: 1, host: '127.0.0.1', port: 27017, name: scratchDatabase,
-  client: { options: { directConnection: true } },
+  readyState: 1, host: 'cluster-shard.example.invalid', name: 'gsrtc_tracker',
 };
 assert.equal(isLocalDemoBookingEnabled(validLocalDemoEnv, verifiedDevelopmentConnection), true);
-assert.equal(isLocalDemoBookingEnabled({ ...validLocalDemoEnv, ALLOW_MAIN_LOCAL_DB: 'true' }, verifiedDevelopmentConnection), false);
-assert.equal(isLocalDemoBookingEnabled(validLocalDemoEnv, { ...verifiedDevelopmentConnection, name: 'gsrtc_tracker' }), false);
+const withoutSharedWriteOptIn = { ...validLocalDemoEnv };
+delete withoutSharedWriteOptIn.ALLOW_SHARED_ATLAS_DEMO_WRITES;
+assert.equal(isLocalDemoBookingEnabled(withoutSharedWriteOptIn, verifiedDevelopmentConnection), false);
+assert.equal(isLocalDemoBookingEnabled({ ...validLocalDemoEnv, USE_LOCAL_DB: 'true' }, verifiedDevelopmentConnection), false);
+assert.equal(isLocalDemoBookingEnabled(validLocalDemoEnv, { ...verifiedDevelopmentConnection, name: 'other_db' }), false);
 assert.equal(isLocalDemoBookingEnabled({ ...validLocalDemoEnv, NODE_ENV: 'production' }, verifiedDevelopmentConnection), false);
 assert.equal(isLocalDemoBookingEnabled({ NODE_ENV: 'development' }, verifiedDevelopmentConnection), false);
-assert.equal(isLocalDemoBookingEnabled(validLocalDemoEnv, { ...verifiedDevelopmentConnection, host: 'db.example.invalid' }), false);
-assert.equal(isLocalDemoBookingEnabled(validLocalDemoEnv, { ...verifiedDevelopmentConnection, port: 27018 }), false);
+assert.equal(isLocalDemoBookingEnabled(validLocalDemoEnv, { ...verifiedDevelopmentConnection, host: 'localhost' }), false);
 assert.equal(isLocalDemoBookingEnabled(validLocalDemoEnv, { ...verifiedDevelopmentConnection, readyState: 2 }), false);
-assert.equal(isLocalDemoBookingEnabled(validLocalDemoEnv, { ...verifiedDevelopmentConnection, client: { options: { directConnection: false } } }), false);
 assert.equal(isLocalDemoBookingEnabled({ ...validLocalDemoEnv, NODE_ENV: '' }, verifiedDevelopmentConnection), false);
-assert.equal(isLocalDemoBookingEnabled({ ...validLocalDemoEnv, USE_LOCAL_DB: 'false' }, verifiedDevelopmentConnection), false);
-assert.equal(isLocalDemoBookingEnabled({ ...validLocalDemoEnv, MONGODB_TARGET: 'atlas' }, verifiedDevelopmentConnection), false);
 assert.equal(isLocalDemoBookingEnabled({ ...validLocalDemoEnv, NODE_ENV: 'test' }, {
-  readyState: 1, host: '127.0.0.1', port: 27017, name: scratchDatabase,
-  client: { options: { directConnection: true } },
+  readyState: 1, host: 'cluster-shard.example.invalid', name: 'gsrtc_tracker',
 }), true);
-assert.equal(isLocalDemoBookingEnabled({ NODE_ENV: 'test', LOCAL_DEMO_BOOKINGS_ENABLED: 'true' }, {
+assert.equal(isLocalDemoBookingEnabled({ NODE_ENV: 'test', LOCAL_DEMO_BOOKINGS_ENABLED: 'true', ALLOW_SHARED_ATLAS_DEMO_WRITES: 'true' }, {
   ...verifiedDevelopmentConnection,
 }), false);
-console.log('PASS local-demo gate requires explicit dev/test mode, enabled flag, and verified direct loopback Mongo target');
+console.log('PASS local-demo gate requires dev/test mode, both explicit write acknowledgements, and the verified Atlas target');
 
 const blockedServiceFixture = fixture();
 blockedServiceFixture.service = createBookingCreationService({

@@ -9,7 +9,7 @@ import bcrypt from 'bcryptjs';
 import {
   AdminBootstrapError,
   assertIdentityAvailable,
-  assertLoopbackConnection,
+  assertAtlasConnection,
   assertNoExistingAdmin,
   normalizeAdminEmail,
   normalizeAdminMobile,
@@ -18,9 +18,9 @@ import {
   validateAdminMobile,
   validateAdminPassword,
 } from '../utils/adminBootstrap.js';
-import { DEFAULT_DATABASE_NAME, resolveMongoConfig } from '../config/dbConfig.js';
+import { DATABASE_NAME, resolveMongoConfig } from '../config/dbConfig.js';
 
-const confirmationPhrase = 'CREATE FIRST LOCAL ADMIN';
+const confirmationPhrase = 'CREATE FIRST ATLAS ADMIN';
 const lockPath = join(tmpdir(), 'gsrtc-tracker-first-admin-bootstrap.lock');
 const envPath = fileURLToPath(new URL('../../.env', import.meta.url));
 
@@ -33,12 +33,12 @@ const ask = async (question) => {
   }
 };
 
-const requireLocalConfiguration = (env) => {
+const requireAtlasConfiguration = (env) => {
   let config;
   try { config = resolveMongoConfig(env); }
-  catch { throw new AdminBootstrapError('Select ordinary local development with ALLOW_MAIN_LOCAL_DB=true before first-Admin provisioning.'); }
-  if (config.mode !== 'LOCAL' || config.databaseName !== DEFAULT_DATABASE_NAME) {
-    throw new AdminBootstrapError('First-Admin provisioning requires the explicitly opted-in ordinary local database.');
+  catch { throw new AdminBootstrapError('Configure the private Atlas URI before first-Admin provisioning.'); }
+  if (config.mode !== 'ATLAS' || config.databaseName !== DATABASE_NAME) {
+    throw new AdminBootstrapError('First-Admin provisioning requires the configured Atlas database.');
   }
   return config.uri;
 };
@@ -56,7 +56,7 @@ const lookupIdentity = (User, email, mobile) => User.findOne({ $or: [{ email }, 
 
 const run = async () => {
   dotenv.config({ path: envPath, quiet: true });
-  const uri = requireLocalConfiguration(process.env);
+  const uri = requireAtlasConfiguration(process.env);
 
   let lockHandle;
   let mongoose;
@@ -72,18 +72,18 @@ const run = async () => {
       if (error?.code === 'EEXIST') {
         throw new AdminBootstrapError('Another first-Admin bootstrap is running or left a lock file. Verify no bootstrap process is active before removing a stale lock.');
       }
-      throw new AdminBootstrapError('Unable to acquire the local first-Admin bootstrap lock.');
+      throw new AdminBootstrapError('Unable to acquire the first-Admin bootstrap lock.');
     }
 
     const mongo = await import('mongoose');
     mongoose = mongo.default;
     const connection = await mongoose.connect(uri, {
       dbName: 'gsrtc_tracker',
-      directConnection: true,
       autoIndex: false,
+      autoCreate: false,
       serverSelectionTimeoutMS: 5000,
     });
-    assertLoopbackConnection(connection.connection);
+    assertAtlasConnection(connection.connection);
 
     const { User } = await import('../models/User.js');
     await requireUniqueIdentityIndexes(User);
@@ -125,7 +125,7 @@ const run = async () => {
     const passwordHash = await bcrypt.hash(password, await bcrypt.genSalt(10));
     password = '';
     await User.create({ email, mobile, passwordHash, role: 'ADMIN', status: 'ACTIVE' });
-    console.log('First local Admin account created. No password or token was displayed.');
+    console.log('First Atlas Admin account created. No password or token was displayed.');
   } finally {
     password = '';
     confirmation = '';
@@ -139,7 +139,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   run().catch((error) => {
     const message = error instanceof AdminBootstrapError
       ? error.message
-      : 'Bootstrap failed safely. Review local configuration and database availability; sensitive values were not logged.';
+      : 'Bootstrap failed safely. Review the private Atlas configuration and database availability; sensitive values were not logged.';
     console.error(`[First Admin bootstrap] ${message}`);
     process.exitCode = 1;
   });

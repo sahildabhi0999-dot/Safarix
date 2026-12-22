@@ -1,29 +1,23 @@
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
+import dotenv from 'dotenv';
+import { fileURLToPath } from 'node:url';
 import { buildDemoFleetPlan } from './demoFleetSeedService.js';
-import { resolveMongoConfig, DEFAULT_LOCAL_MONGODB_URI } from '../config/dbConfig.js';
+import { resolveMongoConfig } from '../config/dbConfig.js';
 
-const exactTarget = 'mongodb://127.0.0.1:27017/gsrtc_tracker';
+dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)), quiet: true });
 const env = process.env;
 if (env.NODE_ENV !== 'development'
-  || env.MONGODB_TARGET !== 'local'
-  || env.USE_LOCAL_DB !== 'true'
-  || env.ALLOW_MAIN_LOCAL_DB !== 'true'
-  || env.LOCAL_MONGODB_URI !== exactTarget
-  || env.MONGODB_URI
-  || env.LOCAL_SCRATCH_DATABASE
-  || env.ALLOW_LOCAL_SCRATCH_DB === 'true'
   || env.ALLOW_MAIN_DEMO_FLEET_SEED === 'true'
+  || env.ALLOW_SHARED_ATLAS_DEMO_WRITES === 'true'
   || env.DEMO_REVIEW_MODE === 'true'
   || env.DEMO_PAYMENTS_ENABLED === 'true'
   || env.LOCAL_DEMO_BOOKINGS_ENABLED === 'true') {
-  throw new Error('Read-only preflight requires explicit development configuration for exactly 127.0.0.1:27017/gsrtc_tracker, with scratch, remote, and demo flags unset. No connection attempted.');
+  throw new Error('Read-only preflight requires development mode with demo seed/payment features disabled. No connection attempted.');
 }
 const config = resolveMongoConfig(env);
-assert.equal(config.mode, 'LOCAL');
-assert.equal(config.uri, exactTarget);
+assert.equal(config.mode, 'ATLAS');
 assert.equal(config.databaseName, 'gsrtc_tracker');
-assert.equal(DEFAULT_LOCAL_MONGODB_URI, exactTarget);
 
 const plan = buildDemoFleetPlan(new Date());
 const fixtureSummary = { target: `${new URL(config.uri).host}/${config.databaseName}`, planDate: plan.schedules[0].travelDate };
@@ -31,18 +25,16 @@ let connected = false;
 try {
   await mongoose.connect(config.uri, {
     dbName: config.databaseName,
-    directConnection: true,
     autoIndex: false,
+    autoCreate: false,
     serverSelectionTimeoutMS: 5000,
     readPreference: 'primary',
   });
   connected = true;
   const connection = mongoose.connection;
-  if (connection.host !== '127.0.0.1'
-    || Number(connection.port) !== 27017
-    || connection.name !== 'gsrtc_tracker'
-    || connection.client?.options?.directConnection !== true) {
-    throw new Error('Connected MongoDB identity did not match the explicitly approved target.');
+  if (!connection.host || connection.host === 'localhost' || connection.host.startsWith('127.')
+    || connection.name !== 'gsrtc_tracker') {
+    throw new Error('Connected MongoDB identity did not match the configured Atlas target.');
   }
 
   const db = connection.db;

@@ -16,13 +16,17 @@ export function isDemoPaymentEnabled(env = process.env, connection = {}) {
     if (error instanceof MongoConfigurationError) return false;
     throw error;
   }
+  const host = String(connection?.host || '').toLowerCase();
   return Boolean(config)
     && connection?.readyState === 1
-    && connection.host === '127.0.0.1'
-    && Number(connection.port) === 27017
-    && connection.client?.options?.directConnection === true
+    && config.mode === 'ATLAS'
+    && host.length > 0
+    && host !== 'localhost'
+    && !host.endsWith('.localhost')
+    && host !== '::1'
+    && !/^127(?:\.\d{1,3}){3}$/.test(host)
     && connection.name === config.databaseName
-    && (config.mode !== 'LOCAL' || (env.ALLOW_MAIN_LOCAL_DB === 'true' && env.ALLOW_MAIN_LOCAL_DEMO_PAYMENTS === 'true' && env.NODE_ENV === 'development'));
+    && ['development', 'test'].includes(String(env.NODE_ENV || '').toLowerCase());
 }
 
 export function createDemoPaymentService({ store, clock = () => new Date() }) {

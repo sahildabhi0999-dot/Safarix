@@ -3,7 +3,7 @@ import cors from 'cors';
 import mongoose from 'mongoose';
 import { createCorsOptions, requestIdMiddleware, safeErrorHandler, securityHeadersMiddleware } from './middleware/httpSecurity.js';
 import { connectDB } from './config/db.js';
-import { assertLocalDevelopmentMainDatabase, resolveBackendStartupConfig, resolveMongoBindHost, resolveMongoConfig, shouldRunPaymentReconciliationAtStartup } from './config/dbConfig.js';
+import { resolveBackendStartupConfig, resolveMongoConfig, shouldRunPaymentReconciliationAtStartup } from './config/dbConfig.js';
 
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
@@ -23,9 +23,8 @@ import { mongoosePaymentStore } from './payments/mongoosePaymentStore.js';
 import { assertJwtSecretConfigured } from './utils/jwtSecret.js';
 import { loadBackendEnvironment } from './config/runtimeEnv.js';
 
-// Local startup loads the backend's explicit .env path before resolving the
-// database target or validating authentication configuration. Test processes
-// opt out so source-level startup tests never read a developer .env file.
+// Load the backend's private .env before resolving Atlas settings. Test
+// processes opt out so source-level tests never read a developer .env file.
 if (process.env.NODE_ENV !== 'test' && process.env.SKIP_DOTENV_CONFIG !== 'true') {
   loadBackendEnvironment();
 }
@@ -34,7 +33,6 @@ const startupMongoConfig = process.env.NODE_ENV !== 'test'
   ? resolveBackendStartupConfig(process.env)
   : null;
 if (startupMongoConfig) {
-  assertLocalDevelopmentMainDatabase(startupMongoConfig, process.env);
   assertJwtSecretConfigured(process.env);
 }
 const runPaymentReconciliationAtStartup = startupMongoConfig
@@ -95,7 +93,6 @@ app.use(safeErrorHandler);
 if (process.env.NODE_ENV !== 'test') {
   connectDB({
     resolvedConfig: startupMongoConfig,
-    requireLocalDevelopmentMainDatabase: true,
   })
     .then(() => {
       if (runPaymentReconciliationAtStartup) {
@@ -108,9 +105,7 @@ if (process.env.NODE_ENV !== 'test') {
       const onListening = () => {
         console.log(`[GSRTC Unified Backend] running on port ${PORT}`);
       };
-      const bindHost = resolveMongoBindHost(process.env);
-      if (bindHost) app.listen(PORT, bindHost, onListening);
-      else app.listen(PORT, onListening);
+      app.listen(PORT, onListening);
     })
     .catch((err) => {
       const knownErrorTypes = new Set(['Error', 'TypeError', 'MongoServerError', 'MongoNetworkError', 'MongoTimeoutError']);

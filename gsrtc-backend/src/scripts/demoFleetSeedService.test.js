@@ -18,21 +18,14 @@ assert.equal(plan.routes.reduce((count, route) => count + route.stops.length, 0)
 assert.deepEqual(plan.schedules.map(({ _id }) => _id), buildDemoFleetPlan(fixedNow).schedules.map(({ _id }) => _id));
 console.log('PASS target counts, future dates, complete 40-seat layouts, stops, and stable schedule fixture IDs');
 
-const approvedScratch = `gsrtc_scratch_${'d'.repeat(32)}`;
-const targetConfig = {
-  NODE_ENV: 'test', USE_LOCAL_DB: 'true', MONGODB_TARGET: 'local',
-  ALLOW_LOCAL_SCRATCH_DB: 'true', LOCAL_SCRATCH_DATABASE: approvedScratch,
-};
-assert.throws(() => resolveDemoFleetSeedTarget({}), /explicit USE_LOCAL_DB or MONGODB_TARGET/);
-assert.throws(() => resolveDemoFleetSeedTarget({ NODE_ENV: 'development', USE_LOCAL_DB: 'true', MONGODB_TARGET: 'local' }), /ALLOW_MAIN_LOCAL_DB|LOCAL_SCRATCH/);
-const mainSeedConfig = { NODE_ENV: 'development', USE_LOCAL_DB: 'true', MONGODB_TARGET: 'local', ALLOW_MAIN_LOCAL_DB: 'true', ALLOW_MAIN_DEMO_FLEET_SEED: 'true', LOCAL_MONGODB_URI: 'mongodb://127.0.0.1:27017/gsrtc_tracker' };
-assert.throws(() => resolveDemoFleetSeedTarget({ ...mainSeedConfig, ALLOW_MAIN_DEMO_FLEET_SEED: 'false' }), /dedicated development main-database seed opt-in/);
-assert.equal(resolveDemoFleetSeedTarget(mainSeedConfig).databaseName, 'gsrtc_tracker');
-assert.throws(() => resolveDemoFleetSeedTarget({ NODE_ENV: 'development', USE_LOCAL_DB: 'false', MONGODB_TARGET: 'atlas', MONGODB_URI: 'mongodb+srv:\/\/example.invalid/db' }), /LOCAL_SCRATCH/);
-assert.throws(() => resolveDemoFleetSeedTarget({ ...targetConfig, LOCAL_SCRATCH_DATABASE: 'gsrtc_scratch_invalid' }), /unique gsrtc_scratch_/);
-assert.throws(() => resolveDemoFleetSeedTarget({ ...targetConfig, NODE_ENV: 'production' }), /development or test/);
-assert.equal(resolveDemoFleetSeedTarget(targetConfig).databaseName, approvedScratch);
-console.log('PASS seeder target rejects missing, main, remote, malformed, and production configurations before connection');
+const atlasUri = 'mongodb+srv://user:pass@cluster.example.invalid/gsrtc_tracker';
+const atlasSeedConfig = { NODE_ENV: 'development', ATLAS_MONGODB_URI: atlasUri, ALLOW_MAIN_DEMO_FLEET_SEED: 'true' };
+assert.throws(() => resolveDemoFleetSeedTarget({ NODE_ENV: 'development', ATLAS_MONGODB_URI: atlasUri }), /ALLOW_MAIN_DEMO_FLEET_SEED=true/);
+assert.equal(resolveDemoFleetSeedTarget(atlasSeedConfig).databaseName, 'gsrtc_tracker');
+assert.throws(() => resolveDemoFleetSeedTarget({ ...atlasSeedConfig, ALLOW_MAIN_DEMO_FLEET_SEED: 'false' }), /ALLOW_MAIN_DEMO_FLEET_SEED=true/);
+assert.throws(() => resolveDemoFleetSeedTarget({ ...atlasSeedConfig, NODE_ENV: 'production' }), /development-only/);
+assert.throws(() => resolveDemoFleetSeedTarget({ ...atlasSeedConfig, MONGODB_TARGET: 'local' }), /Obsolete MongoDB settings/);
+console.log('PASS seeder target requires the explicit development-only Atlas write opt-in');
 
 const ids = {
   user: new mongoose.Types.ObjectId(),

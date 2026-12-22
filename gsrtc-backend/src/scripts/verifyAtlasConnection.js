@@ -1,50 +1,25 @@
-import mongoose from 'mongoose';
 import dotenv from 'dotenv';
-import { connectDB } from '../config/db.js';
-import * as models from '../models/index.js';
+import mongoose from 'mongoose';
+import { fileURLToPath } from 'node:url';
+import { resolveMongoConfig } from '../config/dbConfig.js';
 
-dotenv.config();
+dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)), quiet: true });
 
-async function testAtlasConnection() {
-  try {
-    console.log('Connecting to MongoDB Atlas...');
-    await connectDB();
-
-    const dbName = mongoose.connection.name;
-    console.log(`Database Name: ${dbName}`);
-
-    if (dbName !== 'gsrtc_tracker') {
-      throw new Error(`Expected database name "gsrtc_tracker", but got "${dbName}".`);
-    }
-
-    console.log('Synchronizing indexes for all 23 models...');
-    const modelKeys = Object.keys(models);
-    for (const key of modelKeys) {
-      const model = models[key];
-      if (model && model.syncIndexes) {
-        await model.syncIndexes();
-      }
-    }
-    console.log(`Successfully synchronized indexes across all ${modelKeys.length} models.`);
-
-    console.log('Running health check ping...');
-    const adminDb = mongoose.connection.db.admin();
-    const pingResult = await adminDb.ping();
-    console.log('Atlas Admin Ping Result:', pingResult);
-
-    console.log('\n--- VERIFICATION RESULT ---');
-    console.log('MongoDB Atlas connection: SUCCESS');
-    console.log('Database Name: gsrtc_tracker');
-    console.log('Indexes Initialized: SUCCESS');
-
-    await mongoose.disconnect();
-    process.exit(0);
-  } catch (error) {
-    console.error('\n--- VERIFICATION RESULT ---');
-    console.error('MongoDB Atlas connection: FAILED');
-    console.error(`Error Details: ${error.message}`);
-    process.exit(1);
-  }
+try {
+  const config = resolveMongoConfig(process.env);
+  await mongoose.connect(config.uri, {
+    dbName: config.databaseName,
+    autoIndex: false,
+    autoCreate: false,
+    serverSelectionTimeoutMS: 5000,
+    connectTimeoutMS: 5000,
+  });
+  const ping = await mongoose.connection.db.admin().ping();
+  if (mongoose.connection.name !== config.databaseName || ping.ok !== 1) throw new Error('verification failed');
+  console.log('MongoDB Atlas connection verified. Database: gsrtc_tracker. Ping: OK.');
+} catch {
+  console.error('MongoDB Atlas verification failed. Check Atlas availability, network access, and the private ATLAS_MONGODB_URI setting.');
+  process.exitCode = 1;
+} finally {
+  if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
 }
-
-testAtlasConnection();

@@ -111,30 +111,27 @@ test('concurrent duplicate requests persist one payment and one ticket', async (
   assert.equal(state.ticket.ticketNumber, 'T-GSDEMO1');
 });
 
-test('demo payment is enabled only for explicit local development/test scratch targets', () => {
-  const scratchName = `gsrtc_scratch_${'a'.repeat(32)}`;
-  const env = { NODE_ENV: 'test', DEMO_PAYMENTS_ENABLED: 'true', USE_LOCAL_DB: 'true', MONGODB_TARGET: 'local', ALLOW_LOCAL_SCRATCH_DB: 'true', LOCAL_SCRATCH_DATABASE: scratchName };
-  const connection = { readyState: 1, host: '127.0.0.1', port: 27017, name: scratchName, client: { options: { directConnection: true } } };
+test('demo payment is enabled only for explicit development/test Atlas targets', () => {
+  const env = { NODE_ENV: 'test', DEMO_PAYMENTS_ENABLED: 'true', ALLOW_SHARED_ATLAS_DEMO_WRITES: 'true', ATLAS_MONGODB_URI: 'mongodb+srv://user:pass@cluster.example.invalid/gsrtc_tracker' };
+  const connection = { readyState: 1, host: 'cluster-shard.example.invalid', name: 'gsrtc_tracker' };
   assert.equal(isDemoPaymentEnabled(env, connection), true);
-  assert.equal(isDemoPaymentEnabled({ ...env, MONGODB_TARGET: undefined }, connection), false);
   assert.equal(isDemoPaymentEnabled({ ...env, NODE_ENV: 'production' }, connection), false);
-  assert.equal(isDemoPaymentEnabled({ ...env, MONGODB_TARGET: 'atlas' }, connection), false);
-  assert.equal(isDemoPaymentEnabled({ ...env, MONGODB_URI: 'mongodb+srv://cluster.example.invalid/db' }, connection), false);
-  assert.equal(isDemoPaymentEnabled({ ...env, LOCAL_SCRATCH_DATABASE: 'gsrtc_tracker' }, { ...connection, name: 'gsrtc_tracker' }), false);
-  assert.equal(isDemoPaymentEnabled({ ...env, USE_LOCAL_DB: 'false' }, connection), false);
+  assert.equal(isDemoPaymentEnabled({ ...env, USE_LOCAL_DB: 'true' }, connection), false);
   assert.equal(isDemoPaymentEnabled({ ...env, DEMO_PAYMENTS_ENABLED: 'TRUE' }, connection), false);
-  assert.equal(isDemoPaymentEnabled(env, { ...connection, host: 'remote.example.invalid' }), false);
+  assert.equal(isDemoPaymentEnabled(env, { ...connection, host: '127.0.0.1' }), false);
+  assert.equal(isDemoPaymentEnabled(env, { ...connection, name: 'other_db' }), false);
 });
 
-test('main-database demo payment requires exact development-only opt-ins and connected target', () => {
+test('development Atlas demo payment requires a connected configured database', () => {
   const env = {
-    NODE_ENV: 'development', DEMO_PAYMENTS_ENABLED: 'true', USE_LOCAL_DB: 'true', MONGODB_TARGET: 'local',
-    ALLOW_MAIN_LOCAL_DB: 'true', ALLOW_MAIN_LOCAL_DEMO_PAYMENTS: 'true', LOCAL_MONGODB_URI: 'mongodb://127.0.0.1:27017/gsrtc_tracker',
+    NODE_ENV: 'development', DEMO_PAYMENTS_ENABLED: 'true', ALLOW_SHARED_ATLAS_DEMO_WRITES: 'true', ATLAS_MONGODB_URI: 'mongodb+srv://user:pass@cluster.example.invalid/gsrtc_tracker',
   };
-  const connection = { readyState: 1, host: '127.0.0.1', port: 27017, name: 'gsrtc_tracker', client: { options: { directConnection: true } } };
+  const connection = { readyState: 1, host: 'cluster-shard.example.invalid', name: 'gsrtc_tracker' };
   assert.equal(isDemoPaymentEnabled(env, connection), true);
   assert.equal(isDemoPaymentEnabled({ ...env, NODE_ENV: 'production' }, connection), false);
-  assert.equal(isDemoPaymentEnabled({ ...env, ALLOW_MAIN_LOCAL_DEMO_PAYMENTS: 'false' }, connection), false);
-  assert.equal(isDemoPaymentEnabled({ ...env, LOCAL_MONGODB_URI: 'mongodb://127.0.0.1:27018/gsrtc_tracker' }, connection), false);
+  assert.equal(isDemoPaymentEnabled({ ...env, ATLAS_MONGODB_URI: '' }, connection), false);
   assert.equal(isDemoPaymentEnabled(env, { ...connection, name: 'gsrtc_scratch_other' }), false);
+  const withoutSharedWriteOptIn = { ...env };
+  delete withoutSharedWriteOptIn.ALLOW_SHARED_ATLAS_DEMO_WRITES;
+  assert.equal(isDemoPaymentEnabled(withoutSharedWriteOptIn, connection), false);
 });

@@ -1,0 +1,1 @@
+Legacy source was not copied into this archive because it contains fixed contact or credential-like test fixtures. The original remains in Git history. Review and redact fixtures before any future restoration.

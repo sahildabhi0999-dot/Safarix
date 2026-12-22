@@ -6,12 +6,41 @@ import { getAdminAlerts, getAdminBusTypes, getAdminLiveBuses, listAdminRecords }
 const Context = createContext(null)
 const READ_ALERTS_KEY = 'safarix-read-alerts'
 const emptyProfile = { name: 'Administrator', email: '', phone: '', role: 'Administrator' }
+const defaultPreferences = {
+  language: 'English',
+  notifications: {
+    'Booking alerts': true,
+    'Payment alerts': true,
+    'Bus delay alerts': true,
+    'SOS alerts': true,
+    'Maintenance alerts': true,
+    'Group booking alerts': false,
+  },
+}
 const readReadAlertIds = () => {
   try {
     const stored = JSON.parse(localStorage.getItem(READ_ALERTS_KEY) || '[]')
     return Array.isArray(stored) ? stored : []
   } catch {
     return []
+  }
+}
+const readPreferences = () => {
+  try {
+    const stored = JSON.parse(localStorage.getItem('safarix-preferences') || 'null')
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return defaultPreferences
+    return {
+      ...defaultPreferences,
+      ...stored,
+      notifications: {
+        ...defaultPreferences.notifications,
+        ...(stored.notifications && typeof stored.notifications === 'object' && !Array.isArray(stored.notifications)
+          ? stored.notifications
+          : {}),
+      },
+    }
+  } catch {
+    return defaultPreferences
   }
 }
 const translations = {
@@ -162,12 +191,7 @@ export const SafarixProvider = ({ children }) => {
   const [liveTracking, setLiveTracking] = useState([])
   const [liveTrackingStatus, setLiveTrackingStatus] = useState('loading')
   const [profile, setProfile] = useState(emptyProfile)
-  const [preferences, setPreferences] = useState(() =>
-    JSON.parse(
-      localStorage.getItem('safarix-preferences') ||
-        '{"language":"English","notifications":{"Booking alerts":true,"Payment alerts":true,"Bus delay alerts":true,"SOS alerts":true,"Maintenance alerts":true,"Group booking alerts":false}}',
-    ),
-  )
+  const [preferences, setPreferences] = useState(readPreferences)
   const [toast, setToast] = useState(null)
   useEffect(() => {
     // Older builds cached sample records in the browser; drop them so only database data is shown.

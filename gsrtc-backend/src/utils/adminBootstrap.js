@@ -1,7 +1,6 @@
 import { Buffer } from 'node:buffer';
 
 const EXPECTED_DATABASE = 'gsrtc_tracker';
-const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost']);
 
 export class AdminBootstrapError extends Error {
   constructor(message) {
@@ -10,59 +9,16 @@ export class AdminBootstrapError extends Error {
   }
 }
 
-export const validateLocalMongoUri = (uri) => {
-  if (typeof uri !== 'string' || !uri.trim() || /^mongodb\+srv:/i.test(uri)) {
-    throw new AdminBootstrapError('Only a mongodb:// URI with one literal loopback host is allowed.');
-  }
-
-  let parsed;
-  try {
-    parsed = new URL(uri);
-  } catch {
-    throw new AdminBootstrapError('MongoDB URI is malformed or has an unsupported host list.');
-  }
-
-  if (parsed.protocol !== 'mongodb:' || parsed.hash) {
-    throw new AdminBootstrapError('Only a mongodb:// URI with one literal loopback host is allowed.');
-  }
-
-  const authorityMatch = uri.match(/^mongodb:\/\/([^/?#]+)/i);
-  const authority = authorityMatch?.[1] || '';
-  const hostPort = authority.slice(authority.lastIndexOf('@') + 1);
-  if (!hostPort || hostPort.includes(',')) {
-    throw new AdminBootstrapError('MongoDB URI must identify exactly one loopback host.');
-  }
-
-  const hostname = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase();
-  if (!LOOPBACK_HOSTS.has(hostname)) {
-    throw new AdminBootstrapError('Remote MongoDB hosts are not allowed for first-Admin provisioning.');
-  }
-
-  let databaseName;
-  try {
-    databaseName = decodeURIComponent(parsed.pathname.replace(/^\//, ''));
-  } catch {
-    throw new AdminBootstrapError('MongoDB URI must name the local gsrtc_tracker database.');
-  }
-  assertExpectedDatabaseName(databaseName);
-
-  if (parsed.searchParams.has('replicaSet') || parsed.searchParams.get('directConnection') === 'false' || parsed.searchParams.get('loadBalanced') === 'true') {
-    throw new AdminBootstrapError('Replica-set discovery and load-balanced MongoDB targets are not allowed.');
-  }
-
-  return { databaseName, hostname, port: parsed.port ? Number(parsed.port) : 27017 };
-};
-
 export const assertExpectedDatabaseName = (databaseName) => {
   if (databaseName !== EXPECTED_DATABASE) {
     throw new AdminBootstrapError('Connected database must be exactly gsrtc_tracker.');
   }
 };
 
-export const assertLoopbackConnection = (connection) => {
+export const assertAtlasConnection = (connection) => {
   const host = String(connection?.host || '').replace(/^\[|\]$/g, '').toLowerCase();
-  if (!LOOPBACK_HOSTS.has(host)) {
-    throw new AdminBootstrapError('Connected MongoDB host is not loopback; provisioning was refused.');
+  if (!host || host === 'localhost' || host.endsWith('.localhost') || host === '::1' || /^127(?:\.\d{1,3}){3}$/.test(host)) {
+    throw new AdminBootstrapError('Connected MongoDB host is not a remote Atlas host; provisioning was refused.');
   }
   assertExpectedDatabaseName(connection?.name);
 };

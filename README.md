@@ -48,44 +48,83 @@ Payment processing and email delivery require external credentials and configura
 
 ## Screenshots
 
-Screenshots are not included yet. Browser screenshot capture was unavailable in this environment, so no placeholder or generated images are presented as application screenshots. Add genuine captures under `screenshots/` and link them here once the interfaces are opened in a browser.
+The gallery below uses the supplied application screenshots at their original **1600 × 900** resolution. Personal details, booking references, QR content, and the wallet balance are covered with opaque masks. The supplied originals remain unchanged; these gallery copies retain their original dimensions and PNG format. A conductor location-sharing capture was left out because it exposed precise GPS coordinates.
+
+### Passenger and local travel
+
+![Safarix local bus tracking](screenshots/local-bus-tracking.png)
+
+![Safarix intercity search results](screenshots/search-results.png)
+
+![Safarix seat selection](screenshots/seat-selection.png)
+
+![Safarix passenger details with personal values redacted](screenshots/passenger-details-redacted.png)
+
+![Safarix payment method](screenshots/payment-method.png)
+
+![Safarix booking confirmation with ticket data redacted](screenshots/booking-confirmation-redacted.png)
+
+### Administration and fleet operations
+
+![Safarix admin dashboard](screenshots/admin-dashboard.png)
+
+![Safarix user management with personal records redacted](screenshots/user-management-redacted.png)
+
+![Safarix bus management](screenshots/bus-management.png)
+
+![Safarix route management](screenshots/route-management.png)
+
+![Safarix schedule management](screenshots/schedule-management.png)
+
+![Safarix staff management with staff details redacted](screenshots/staff-management-redacted.png)
+
+![Safarix booking management with booking details redacted](screenshots/booking-management-redacted.png)
+
+![Safarix payment management with transaction details redacted](screenshots/payment-management-redacted.png)
+
+### Conductor operations
+
+![Safarix conductor dashboard with identity redacted](screenshots/conductor-dashboard-redacted.png)
+
+![Safarix booked seats manifest with passenger details redacted](screenshots/conductor-booked-seats-redacted.png)
 
 ## Repository structure
 
 ```text
 .
-├── gsrtc-backend/       Express API, Mongoose models, routes, services, scripts, and docs
-├── gsrtc-tracker/       Passenger and conductor React/Vite app
-├── safarix admin site/  React/CoreUI administration portal
-├── screenshots/         Genuine application captures (to be added)
-├── VERIFY.md            Local payment sandbox verification guidance
-└── README.md
+|-- gsrtc-backend/       Express API, Mongoose models, routes, services, and docs
+|   `-- legacy-scripts/  Disabled legacy validation source archive
+|-- gsrtc-tracker/       Passenger and conductor React/Vite app
+|-- safarix admin site/  React/CoreUI administration portal
+|-- screenshots/         Redacted genuine application captures for the gallery
+|-- VERIFY.md            Payment sandbox verification guidance
+`-- README.md
 ```
 
 ## Requirements
 
 - Node.js compatible with the installed project dependencies (Node.js 20 LTS is a suitable baseline).
 - npm.
-- MongoDB for API-backed workflows. A local MongoDB instance is supported by the example configuration.
+- MongoDB Atlas for API-backed workflows. The backend has no local MongoDB fallback.
 
 Install dependencies separately in each application directory:
 
 ```powershell
 cd gsrtc-backend
-npm install
+npm ci
 
 cd "..\gsrtc-tracker"
-npm install
+npm ci
 
 cd "..\safarix admin site"
-npm install
+npm ci
 ```
 
 ## Configuration
 
 ### Backend
 
-Copy `gsrtc-backend/.env.example` to `gsrtc-backend/.env` and set the values for your local environment. The example uses a loopback MongoDB address and placeholders only.
+Copy `gsrtc-backend/.env.example` to `gsrtc-backend/.env`, then set `ATLAS_MONGODB_URI` and a unique `JWT_SECRET`. Keep the real connection string only in the ignored private `.env` file (or a deployment secret store). Safarix connects to MongoDB Atlas in every environment; it has no local MongoDB mode or localhost fallback.
 
 Common settings include:
 
@@ -93,9 +132,7 @@ Common settings include:
 | --- | --- |
 | `PORT` | API listening port (example: `5000`) |
 | `NODE_ENV` | Runtime mode |
-| `USE_LOCAL_DB` / `MONGODB_TARGET` | Explicit database target selection |
-| `LOCAL_MONGODB_URI` | Local MongoDB connection string |
-| `MONGODB_URI` | Remote MongoDB URI when deliberately configured |
+| `ATLAS_MONGODB_URI` | Required private MongoDB Atlas connection string |
 | `JWT_SECRET` | Long, unique secret for signing authentication tokens |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated allowed frontend origins |
 | `FRONTEND_URL` | Frontend URL used in email links |
@@ -106,11 +143,11 @@ Never commit `.env` files, credentials, or real payment keys. Keep test and prod
 
 ### Frontend API URL
 
-The passenger app defaults to `http://127.0.0.1:5000/api/v1`. Set `VITE_API_BASE_URL` in its local environment when the API is hosted elsewhere. Configure the admin portal API base URL using its frontend configuration/environment setup.
+Both frontends default to `http://127.0.0.1:5000/api/v1`. Set `VITE_API_BASE_URL` in each frontend's build environment when the API is hosted elsewhere. Vite reads these values at build time.
 
 ## Run locally
 
-Start MongoDB, then start the API:
+Start the backend (it loads `gsrtc-backend/.env` and connects to Atlas automatically):
 
 ```powershell
 cd gsrtc-backend
@@ -149,14 +186,14 @@ Database-backed integration suites were not run as part of these checks.
 
 ## Future improvements
 
-- Add genuine screenshots for passenger, conductor, and admin flows.
+- Add automated visual regression checks for passenger, conductor, and admin flows.
 - Split the admin JavaScript bundle to reduce initial download size.
 - Add a root-level development guide for starting the three applications together.
-- Run database-backed integration tests against a disposable local database in CI.
+- Run database-backed integration tests against a separately provisioned disposable Atlas test database in CI. Never point write tests at the shared application database.
 
 ## Author
 
-**Sahil Dabhi** · [GitHub profile](https://github.com/)
+**Sahil Dabhi** · [GitHub profile](https://github.com/sahildabhi0999-dot)
 
 ## License
 

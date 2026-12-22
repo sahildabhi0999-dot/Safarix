@@ -1,23 +1,53 @@
 # Safarix / GSRTC Backend
 
-Express + MongoDB API for the passenger site, conductor app and admin portal.
+Express API for the passenger site, conductor app, and admin portal. MongoDB Atlas is the only supported database in development, tests that connect to a database, and production.
 
-## Run
-1. `cp .env.example .env` and fill in `MONGODB_URI`, `JWT_SECRET` (long random value), CORS origins.
-2. `npm install`
-3. `npm run dev` (or `npm start`). API base: `/api/v1`.
+## Configure and run
 
-## Tests (no database needed)
-`npm run test:unit` runs the dependency-free suites (cancellation, contact, features, refunds, mailer). The older `test:*` integration scripts need `npm install` first.
-Some older integration tests need `npm install` first (they import mongoose).
+1. Copy `.env.example` to `.env`.
+2. Set `ATLAS_MONGODB_URI` to the private Atlas connection string for `gsrtc_tracker` and set a unique `JWT_SECRET`.
+3. Run `npm install` once.
+4. Run `npm run dev` for development, or `npm start` for a normal start.
+
+The backend loads this directory's `.env` automatically. No database-selection flags are needed. Startup fails with a safe error if the Atlas URI is missing, malformed, points to localhost, or Atlas cannot be reached. The URI is never included in startup logs.
+
+Demo booking/payment writes to the shared Atlas database require both a feature-specific enablement and the additional shared-write acknowledgement. Keep these disabled for normal development and production. Payment-hold reconciliation defaults on in production and off elsewhere; use an explicit setting only when an operator deliberately wants to run it outside production.
+
+`npm run test:concurrency` is intentionally disabled because its former implementation wrote seat rows and synchronized indexes against the configured database. Its legacy source is retained as inert text under `legacy-scripts/`; do not run legacy scripts against the shared Atlas database.
+
+## Run the full site locally
+
+Open separate terminals from the repository root:
+
+```powershell
+cd gsrtc-backend
+npm run dev
+```
+
+```powershell
+cd gsrtc-tracker
+npm run dev
+```
+
+```powershell
+cd "safarix admin site"
+npm run start
+```
+
+The passenger frontend uses `http://127.0.0.1:5000/api/v1` by default. The API base path is `/api/v1`.
+
+## Tests
+
+`npm run test:unit` runs the dependency-free unit suites. `npm run test:db-config` checks Atlas-only configuration, fail-closed behavior, and safe connection logging without connecting to a live database. Do not run database-backed integration scripts against the shared application database.
 
 ## Feature notes
-- **Cancellation:** `GET /bookings/:id/cancellation-quote`, `POST /bookings/:id/cancel`. Refund tiers live in `src/bookings/cancellationService.js` (90% > 24h, 50% 6-24h, 0% < 6h). Demo-payment refunds are simulated. Razorpay refunds are attempted automatically after cancellation and can be retried or settled manually from the admin Refunds page (`/admin/refunds`).
-- **Password reset:** `POST /auth/forgot-password`, `POST /auth/reset-password`. Set `SMTP_HOST`, `MAIL_FROM`, `FRONTEND_URL` (see `.env.example`) to email the reset link and cancellation notices. Without SMTP, outside `NODE_ENV=production` the token is returned as `devResetToken` for testing; in production it is never returned. Conductor passwords are reset by admins (`POST /admin/conductors/:id/reset-password`).
-- **Contact, group requests, SOS, crowd, notifications:** `/contact`, `/users/group-requests`, `/users/sos`, `/conductor/trips/:id/crowd`, `/users/notifications`; admin views under `/admin/*`.
-- **Live tracking:** `GET /tracking/buses/:busId` (passenger with a confirmed booking on that bus).
-- **Payments:** Razorpay stays disabled until keys are set (`RAZORPAY_*`) and the sandbox flow is verified with `VERIFY.md`.
 
-## Data endpoints added for database-driven screens
-`GET /search/meta` (cities + popular routes), `GET /tracking/local-network` (local routes, stops, buses), `GET /admin/live-buses`, `GET /admin/alerts`.
-The only static content left in the apps is marketing text (FAQs, team, steps) and a development-only local-conductor demo login.
+- **Cancellation:** `GET /bookings/:id/cancellation-quote`, `POST /bookings/:id/cancel`. Refund tiers are in `src/bookings/cancellationService.js`. Demo-payment refunds are simulated. Razorpay refunds can be retried or settled through the admin Refunds page.
+- **Password reset:** `POST /auth/forgot-password`, `POST /auth/reset-password`. Configure SMTP settings in `.env` to send reset links and notices.
+- **Contact, group requests, SOS, crowd, notifications:** `/contact`, `/users/group-requests`, `/users/sos`, `/conductor/trips/:id/crowd`, `/users/notifications`; admin views are under `/admin/*`.
+- **Live tracking:** `GET /tracking/buses/:busId` (passenger with a confirmed booking on that bus).
+- **Payments:** Razorpay remains disabled until `RAZORPAY_*` secrets are configured and the sandbox flow is verified with `VERIFY.md`.
+
+## Secrets and database safety
+
+Never commit `.env` files, Atlas credentials, JWT secrets, SMTP credentials, or payment keys. `.gitignore` excludes private environment files. The backend rejects legacy local-database and generic MongoDB target variables; remove them from any shell, service, or process configuration. No startup path falls back to localhost.
